@@ -5,7 +5,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.Spinner;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -28,7 +31,11 @@ public class AnalysisFragment extends Fragment {
     private BarChart barChart;
     private PieChart pieChart;
     private Button btnDay, btnWeek, btnMonth;
+    private Spinner categorySpinner, itemSpinner;
     private DatabaseHelper dbHelper;
+
+    private String currentCategory = "Actividades";
+    private String currentItem = "";
 
     @Nullable
     @Override
@@ -43,15 +50,79 @@ public class AnalysisFragment extends Fragment {
         btnDay = view.findViewById(R.id.btnDay);
         btnWeek = view.findViewById(R.id.btnWeek);
         btnMonth = view.findViewById(R.id.btnMonth);
+        categorySpinner = view.findViewById(R.id.categorySpinner);
+        itemSpinner = view.findViewById(R.id.itemSpinner);
 
         btnDay.setOnClickListener(v -> updateBarChart("day"));
         btnWeek.setOnClickListener(v -> updateBarChart("week"));
         btnMonth.setOnClickListener(v -> updateBarChart("month"));
 
+        setupCategorySpinner();
         updateBarChart("week");
-        updatePieChart();
 
         return view;
+    }
+
+    private void setupCategorySpinner() {
+        List<String> categories = new ArrayList<>();
+        categories.add("Actividades");
+        categories.add("Lugares");
+        categories.add("Eventos");
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                getContext(),
+                android.R.layout.simple_spinner_item,
+                categories
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        categorySpinner.setAdapter(adapter);
+
+        categorySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                currentCategory = categories.get(position);
+                updateItemSpinner();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
+    private void updateItemSpinner() {
+        List<String> items = new ArrayList<>();
+        items.add("Todos");
+
+        switch (currentCategory) {
+            case "Actividades":
+                items.addAll(dbHelper.getAllUniqueActivities());
+                break;
+            case "Lugares":
+                items.addAll(dbHelper.getAllUniquePlaces());
+                break;
+            case "Eventos":
+                items.addAll(dbHelper.getAllUniqueEvents());
+                break;
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                getContext(),
+                android.R.layout.simple_spinner_item,
+                items
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        itemSpinner.setAdapter(adapter);
+
+        itemSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                currentItem = items.get(position);
+                updatePieChart();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
     }
 
     private void updateBarChart(String period) {
@@ -89,7 +160,25 @@ public class AnalysisFragment extends Fragment {
     }
 
     private void updatePieChart() {
-        Map<String, Integer> distribution = dbHelper.getMoodDistribution();
+        Map<String, Integer> distribution;
+
+        if (currentItem.equals("Todos")) {
+            distribution = dbHelper.getMoodDistribution();
+        } else {
+            String columnName = "";
+            switch (currentCategory) {
+                case "Actividades":
+                    columnName = "activities";
+                    break;
+                case "Lugares":
+                    columnName = "places";
+                    break;
+                case "Eventos":
+                    columnName = "events";
+                    break;
+            }
+            distribution = dbHelper.getMoodDistributionByItem(columnName, currentItem);
+        }
 
         ArrayList<PieEntry> entries = new ArrayList<>();
 
@@ -97,6 +186,13 @@ public class AnalysisFragment extends Fragment {
             if (entry.getValue() > 0) {
                 entries.add(new PieEntry(entry.getValue(), entry.getKey()));
             }
+        }
+
+        if (entries.isEmpty()) {
+            pieChart.clear();
+            pieChart.setNoDataText("No hay datos para mostrar");
+            pieChart.invalidate();
+            return;
         }
 
         PieDataSet dataSet = new PieDataSet(entries, "Distribución de Estados");
@@ -112,7 +208,11 @@ public class AnalysisFragment extends Fragment {
 
         PieData pieData = new PieData(dataSet);
         pieChart.setData(pieData);
-        pieChart.getDescription().setText("Distribución de Estados de Ánimo");
+
+        String title = currentItem.equals("Todos")
+                ? "Distribución de Estados de Ánimo"
+                : "Estados de Ánimo: " + currentItem;
+        pieChart.getDescription().setText(title);
         pieChart.getDescription().setTextSize(14f);
         pieChart.setEntryLabelTextSize(12f);
         pieChart.animateY(1000);

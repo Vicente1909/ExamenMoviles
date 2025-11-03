@@ -17,6 +17,7 @@
             android:textStyle="bold"
             android:layout_marginBottom="16dp" />
 
+        <!-- Sección de Gráfica de Barras -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -65,13 +66,42 @@
             android:layout_height="300dp"
             android:layout_marginBottom="24dp" />
 
+        <!-- Sección de Gráfica de Pastel -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Distribución de Estados"
+            android:text="Análisis por Categoría"
             android:textSize="18sp"
             android:textStyle="bold"
             android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Selecciona categoría:"
+            android:textSize="14sp"
+            android:layout_marginBottom="4dp" />
+
+        <Spinner
+            android:id="@+id/categorySpinner"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="8dp"
+            android:spinnerMode="dropdown" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Selecciona elemento:"
+            android:textSize="14sp"
+            android:layout_marginBottom="4dp" />
+
+        <Spinner
+            android:id="@+id/itemSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="16dp"
+            android:spinnerMode="dropdown" />
 
         <com.github.mikephil.charting.charts.PieChart
             android:id="@+id/pieChart"

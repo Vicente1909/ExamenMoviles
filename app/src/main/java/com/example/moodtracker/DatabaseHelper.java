@@ -162,4 +162,82 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
         return distribution;
     }
+
+    public Map<String, Integer> getMoodDistributionByItem(String columnName, String item) {
+        Map<String, Integer> distribution = new LinkedHashMap<>();
+        distribution.put("Bajo", 0);
+        distribution.put("Neutral", 0);
+        distribution.put("Alto", 0);
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        // Buscar registros donde la columna contenga el item
+        String query = "SELECT " + COL_MOOD_LEVEL + ", COUNT(*) FROM " + TABLE_MOOD +
+                " WHERE " + columnName + " LIKE ? GROUP BY " + COL_MOOD_LEVEL;
+
+        Cursor cursor = db.rawQuery(query, new String[]{"%" + item + "%"});
+
+        if (cursor.moveToFirst()) {
+            do {
+                int moodLevel = cursor.getInt(0);
+                int count = cursor.getInt(1);
+
+                switch (moodLevel) {
+                    case 1:
+                        distribution.put("Bajo", count);
+                        break;
+                    case 2:
+                        distribution.put("Neutral", count);
+                        break;
+                    case 3:
+                        distribution.put("Alto", count);
+                        break;
+                }
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        db.close();
+        return distribution;
+    }
+
+    public List<String> getAllUniqueActivities() {
+        return getUniqueItemsFromColumn(COL_ACTIVITIES);
+    }
+
+    public List<String> getAllUniquePlaces() {
+        return getUniqueItemsFromColumn(COL_PLACES);
+    }
+
+    public List<String> getAllUniqueEvents() {
+        return getUniqueItemsFromColumn(COL_EVENTS);
+    }
+
+    private List<String> getUniqueItemsFromColumn(String columnName) {
+        List<String> items = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery("SELECT DISTINCT " + columnName + " FROM " +
+                TABLE_MOOD + " WHERE " + columnName + " != '' AND " +
+                columnName + " IS NOT NULL", null);
+
+        if (cursor.moveToFirst()) {
+            do {
+                String value = cursor.getString(0);
+                // Separar por comas y agregar cada item individualmente
+                if (value != null && !value.isEmpty()) {
+                    String[] parts = value.split(",");
+                    for (String part : parts) {
+                        String trimmed = part.trim();
+                        if (!trimmed.isEmpty() && !items.contains(trimmed)) {
+                            items.add(trimmed);
+                        }
+                    }
+                }
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        db.close();
+
+        return items;
+    }
 }
